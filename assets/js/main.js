@@ -1,71 +1,92 @@
 (() => {
     'use strict';
 
-    const mobileQuery = window.matchMedia('(max-width: 992px)');
-    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-
     function initNavigation() {
-        const toggle = document.querySelector('.nav-toggle');
-        const navigation = document.querySelector('#primary-navigation');
-        if (!toggle || !navigation) return;
+        const initialToggle = document.getElementById('nav-toggle');
+        const initialNavigation = document.getElementById('nav-menu');
+        if (!initialToggle || !initialNavigation) throw new Error('Elemen navigasi utama tidak ditemukan.');
 
-        const closeMenu = ({ returnFocus = false } = {}) => {
-            toggle.setAttribute('aria-expanded', 'false');
-            toggle.setAttribute('aria-label', toggle.dataset.openLabel || '');
-            navigation.classList.remove('is-open');
+        let lastTouchToggleAt = 0;
+        const getToggle = () => document.getElementById('nav-toggle');
+        const getNavigation = () => document.getElementById('nav-menu');
+        const isOpen = () => getToggle()?.getAttribute('aria-expanded') === 'true';
+
+        const setMenuOpen = (open, returnFocus = false) => {
+            const toggle = getToggle();
+            const navigation = getNavigation();
+            if (!toggle || !navigation) return;
+            toggle.setAttribute('aria-expanded', String(open));
+            toggle.setAttribute('aria-label', open
+                ? (toggle.dataset.closeLabel || 'Tutup menu')
+                : (toggle.dataset.openLabel || 'Buka menu'));
+            navigation.classList.toggle('is-open', open);
             if (returnFocus) toggle.focus();
         };
 
-        toggle.addEventListener('click', () => {
-            const willOpen = toggle.getAttribute('aria-expanded') !== 'true';
-            toggle.setAttribute('aria-expanded', String(willOpen));
-            toggle.setAttribute('aria-label', willOpen
-                ? (toggle.dataset.closeLabel || '')
-                : (toggle.dataset.openLabel || ''));
-            navigation.classList.toggle('is-open', willOpen);
-        });
+        const handleNavigationEvent = (event, isTouch) => {
+            const eventTarget = event.target;
+            const target = eventTarget instanceof Element ? eventTarget : null;
+            if (!target) return;
 
-        navigation.querySelectorAll('a').forEach((link) => {
-            link.addEventListener('click', (event) => {
-                closeMenu();
+            const toggle = target.closest('#nav-toggle');
+            const navigation = getNavigation();
+            if (!navigation) return;
+
+            if (toggle) {
+                if (isTouch) {
+                    lastTouchToggleAt = Date.now();
+                    event.preventDefault();
+                } else if (Date.now() - lastTouchToggleAt < 800) {
+                    return;
+                }
+                setMenuOpen(!isOpen());
+                return;
+            }
+
+            const link = target.closest('#nav-menu a');
+            if (link) {
+                setMenuOpen(false);
                 const targetUrl = new URL(link.href, window.location.href);
                 const normalizePage = (pathname) => pathname.endsWith('/') ? `${pathname}index.php` : pathname;
                 const samePage = normalizePage(targetUrl.pathname) === normalizePage(window.location.pathname);
-                const target = targetUrl.hash ? document.querySelector(targetUrl.hash) : null;
+                const section = targetUrl.hash
+                    ? document.getElementById(decodeURIComponent(targetUrl.hash.slice(1)))
+                    : null;
+                if (!samePage || !section) return;
 
-                if (!samePage || !target) return;
                 event.preventDefault();
                 window.history.pushState(null, '', targetUrl.hash);
-                target.scrollIntoView({ behavior: reducedMotionQuery.matches ? 'auto' : 'smooth', block: 'start' });
-                setActiveAnchor(target.id);
-            });
-        });
-
-        document.addEventListener('click', (event) => {
-            if (toggle.getAttribute('aria-expanded') === 'true'
-                && !navigation.contains(event.target)
-                && !toggle.contains(event.target)) {
-                closeMenu();
+                let reduceMotion = false;
+                try {
+                    reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                } catch {
+                    // Keep normal scrolling if the preference API is unavailable.
+                }
+                section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+                setActiveAnchor(section.id);
+                return;
             }
-        });
 
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
-                closeMenu({ returnFocus: true });
-            }
-        });
-
-        const closeAtDesktop = (event) => {
-            if (!event.matches) closeMenu();
+            if (isOpen() && !navigation.contains(target)) setMenuOpen(false);
         };
-        if (typeof mobileQuery.addEventListener === 'function') {
-            mobileQuery.addEventListener('change', closeAtDesktop);
-        } else {
-            mobileQuery.addListener(closeAtDesktop);
+
+        document.addEventListener('click', (event) => handleNavigationEvent(event, false));
+        document.addEventListener('touchend', (event) => handleNavigationEvent(event, true), { passive: false });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && isOpen()) setMenuOpen(false, true);
+        });
+
+        try {
+            const mobileQuery = window.matchMedia('(max-width: 992px)');
+            const closeAtDesktop = (event) => { if (!event.matches) setMenuOpen(false); };
+            if (typeof mobileQuery.addEventListener === 'function') mobileQuery.addEventListener('change', closeAtDesktop);
+            else if (typeof mobileQuery.addListener === 'function') mobileQuery.addListener(closeAtDesktop);
+        } catch {
+            // Navigation does not depend on matchMedia support.
         }
 
         if (window.location.hash) {
-            const initialTarget = document.querySelector(window.location.hash);
+            const initialTarget = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
             if (initialTarget?.dataset.navSection) setActiveAnchor(initialTarget.id);
         }
     }
@@ -232,11 +253,24 @@
     }
 
     function initSite() {
-        initNavigation();
-        initScrollSpy();
-        initHeaderShadow();
-        initGalleryFilters();
-        initLightbox();
+        const safeInit = (featureName, initializer) => {
+            try {
+                initializer();
+                return true;
+            } catch (error) {
+                console.error(`Inisialisasi ${featureName} gagal:`, error);
+                return false;
+            }
+        };
+
+        if (safeInit('navigasi', initNavigation)) {
+            document.documentElement.classList.remove('no-js');
+            document.documentElement.classList.add('js');
+        }
+        safeInit('scroll spy', initScrollSpy);
+        safeInit('bayangan navbar', initHeaderShadow);
+        safeInit('filter galeri', initGalleryFilters);
+        safeInit('lightbox galeri', initLightbox);
     }
 
     if (document.readyState === 'loading') {

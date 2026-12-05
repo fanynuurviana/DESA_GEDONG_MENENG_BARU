@@ -59,5 +59,6 @@ $emailFooterHref = tautan_mailto((string) $kontakFooter['email']);
         <p>© <?= e(date('Y')) ?> <?= e($identitasFooter['nama']) ?>. <?= e($footerUi['hak_cipta']) ?></p>
     </div>
 </footer>
+<script src="<?= e($assetBase) ?>/assets/js/main.js?v=<?= e($jsVersion) ?>" defer></script>
 </body>
 </html>

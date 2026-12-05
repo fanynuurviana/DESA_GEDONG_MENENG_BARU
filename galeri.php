@@ -81,7 +81,7 @@ $pageBreadcrumbs = [
                 </button>
             </header>
             <div class="gallery-lightbox__stage">
-                <img class="gallery-lightbox__image" alt="" hidden>
+                <img class="gallery-lightbox__image" alt="" width="1200" height="900" loading="lazy" decoding="async" hidden>
                 <div class="gallery-lightbox__placeholder" role="img" aria-label="<?= e($site['gambar']['alt_placeholder']) ?>" hidden>
                     <span><?= e($site['gambar']['placeholder']) ?></span>
                 </div>

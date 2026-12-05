@@ -12,11 +12,19 @@ if (!function_exists('foto')) {
     /** Menghasilkan elemen foto atau placeholder netral dengan rasio sesuai jenis berkas. */
     function foto(string $namaFile, string $alt, string $class = '', string $loading = 'lazy'): string
     {
+        static $placeholderConfig = null;
+        if ($placeholderConfig === null) {
+            $siteFoto = require __DIR__ . '/../data/site.php';
+            $placeholderConfig = [
+                'text' => (string) ($siteFoto['gambar']['placeholder'] ?? 'Foto menyusul'),
+                'alt' => (string) ($siteFoto['gambar']['alt_placeholder'] ?? 'Foto menyusul'),
+            ];
+        }
+
         $namaAman = basename($namaFile);
         $path = __DIR__ . '/../assets/images/' . $namaAman;
-        $site = require __DIR__ . '/../data/site.php';
-        $teksPlaceholder = (string) ($site['gambar']['placeholder'] ?? 'Foto menyusul');
-        $altPlaceholder = (string) ($site['gambar']['alt_placeholder'] ?? $teksPlaceholder);
+        $teksPlaceholder = $placeholderConfig['text'];
+        $altPlaceholder = $placeholderConfig['alt'];
         $rasioKelas = 'photo-ratio--landscape';
         $dimensi = [1200, 800];
 

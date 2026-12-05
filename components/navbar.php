@@ -17,7 +17,7 @@ $menuItems = [
     <nav class="container site-nav" aria-label="<?= e($menu['label']) ?>">
         <a class="site-brand" href="index.php#beranda" aria-label="<?= e($menu['beranda'] . ' — ' . $identitas['nama']) ?>">
             <?php if (is_file($logoPath)): ?>
-                <img class="brand-logo" src="assets/images/logo.png" alt="" width="48" height="48">
+                <img class="brand-logo" src="assets/images/logo.png" alt="" width="48" height="48" loading="lazy" decoding="async">
             <?php else: ?>
                 <span class="brand-mark" aria-hidden="true"><?= e($identitas['inisial_logo']) ?></span>
             <?php endif; ?>
@@ -27,7 +27,15 @@ $menuItems = [
             </span>
         </a>
 
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation"
+        <input class="nav-fallback-checkbox" type="checkbox" id="nav-fallback-toggle"
+            aria-controls="nav-menu" aria-label="<?= e($menu['buka_menu']) ?>">
+        <label class="nav-toggle nav-toggle--fallback" for="nav-fallback-toggle"
+            aria-controls="nav-menu" aria-label="<?= e($menu['buka_menu']) ?>">
+            <span class="nav-toggle__open"><?= svg_icon('menu') ?></span>
+            <span class="nav-toggle__close"><?= svg_icon('x') ?></span>
+        </label>
+
+        <button class="nav-toggle" type="button" id="nav-toggle" aria-expanded="false" aria-controls="nav-menu"
             aria-label="<?= e($menu['buka_menu']) ?>"
             data-open-label="<?= e($menu['buka_menu']) ?>"
             data-close-label="<?= e($menu['tutup_menu']) ?>">
@@ -35,7 +43,7 @@ $menuItems = [
             <span class="nav-toggle__close"><?= svg_icon('x') ?></span>
         </button>
 
-        <ul class="nav-list" id="primary-navigation">
+        <ul class="nav-list" id="nav-menu">
             <?php foreach ($menuItems as $item): ?>
                 <?php $active = isset($item['anchor'])
                     ? ($item['key'] === 'beranda' && is_active($item['page']))
