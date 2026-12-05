@@ -1,35 +1,63 @@
 <?php
-if (!isset($contactInfo)) {
-    $contactInfo = require __DIR__ . '/../data/contact.php';
-}
+declare(strict_types=1);
+
+$identitasFooter = $site['identitas'];
+$kontakFooter = $site['kontak'];
+$footerUi = $site['footer_ui'];
+$petaFooter = trim((string) $kontakFooter['tautan_maps']);
+$teleponFooter = preg_replace('/[^0-9+]/', '', (string) $kontakFooter['telepon']) ?? '';
+$teleponFooterHref = preg_match('/\d/', $teleponFooter) ? 'tel:' . $teleponFooter : '';
+$emailFooterHref = tautan_mailto((string) $kontakFooter['email']);
 ?>
-<footer class="site-footer">
-    <div class="footer-main">
-        <div class="footer-about">
-            <a class="footer-brand" href="#beranda">Kelurahan Gedong Meneng Baru</a>
-            <p>Situs profil untuk menyajikan informasi Kelurahan Gedong Meneng Baru, Kecamatan Rajabasa, Kota Bandar Lampung.</p>
-        </div>
-        <nav class="footer-navigation" aria-label="Navigasi footer">
-            <h2>Navigasi</h2>
+<footer class="site-footer" id="site-footer">
+    <div class="container site-footer__main">
+        <section class="site-footer__identity" aria-label="<?= e($identitasFooter['nama']) ?>">
+            <a class="site-footer__brand" href="index.php" aria-label="<?= e($identitasFooter['nama']) ?> — Beranda">
+                <span class="site-footer__logo" aria-hidden="true"><?= e($identitasFooter['inisial_logo']) ?></span>
+                <span class="site-footer__name"><?= e($identitasFooter['nama']) ?></span>
+            </a>
+            <p><?= e($identitasFooter['deskripsi_singkat']) ?></p>
+        </section>
+
+        <section class="site-footer__contact" aria-labelledby="footer-contact-title">
+            <h2 id="footer-contact-title"><?= e($footerUi['kontak']) ?></h2>
+            <ul class="site-footer__list">
+                <li>
+                    <?= svg_icon('map-pin') ?>
+                    <span><span class="site-footer__item-label"><?= e($footerUi['alamat']) ?></span>
+                        <?php if ($petaFooter !== ''): ?><a href="<?= e($petaFooter) ?>" target="_blank" rel="noopener"><?= e($kontakFooter['alamat']) ?></a>
+                        <?php else: ?><span><?= e($kontakFooter['alamat']) ?></span><?php endif; ?>
+                    </span>
+                </li>
+                <li>
+                    <?= svg_icon('mail') ?>
+                    <span><span class="site-footer__item-label"><?= e($footerUi['email']) ?></span>
+                        <?php if ($emailFooterHref !== ''): ?><a href="<?= e($emailFooterHref) ?>"><?= e($kontakFooter['email']) ?></a>
+                        <?php else: ?><span><?= e($kontakFooter['email']) ?></span><?php endif; ?>
+                    </span>
+                </li>
+                <li>
+                    <?= svg_icon('phone') ?>
+                    <span><span class="site-footer__item-label"><?= e($footerUi['telepon']) ?></span>
+                        <?php if ($teleponFooterHref !== ''): ?><a href="<?= e($teleponFooterHref) ?>"><?= e($kontakFooter['telepon']) ?></a>
+                        <?php else: ?><span><?= e($kontakFooter['telepon']) ?></span><?php endif; ?>
+                    </span>
+                </li>
+            </ul>
+        </section>
+
+        <nav class="site-footer__links" aria-labelledby="footer-links-title">
+            <h2 id="footer-links-title"><?= e($footerUi['tautan_terkait']) ?></h2>
             <ul>
-                <li><a href="#beranda">Beranda</a></li>
-                <li><a href="#profil">Profil Kelurahan</a></li>
-                <li><a href="#pemerintahan">Pemerintahan</a></li>
-                <li><a href="#potensi">Potensi Kelurahan</a></li>
-                <li><a href="#berita">Berita dan Kegiatan</a></li>
-                <li><a href="#galeri">Galeri</a></li>
-                <li><a href="#kontak">Kontak</a></li>
+                <?php foreach ($site['link_terkait'] as $tautan): ?>
+                    <li><a href="<?= e($tautan['href']) ?>"><?= e($tautan['label']) ?></a></li>
+                <?php endforeach; ?>
             </ul>
         </nav>
-        <div class="footer-contact">
-            <h2>Kontak</h2>
-            <p>Alamat: <?= htmlspecialchars((string) ($contactInfo['address'] ?? 'Belum dikonfirmasi'), ENT_QUOTES, 'UTF-8') ?></p>
-            <p>Telepon: <?= htmlspecialchars((string) ($contactInfo['phone'] ?? 'Belum tersedia'), ENT_QUOTES, 'UTF-8') ?></p>
-            <p>WhatsApp: <?= htmlspecialchars((string) ($contactInfo['whatsapp'] ?? 'Belum tersedia'), ENT_QUOTES, 'UTF-8') ?></p>
-            <p>Email: <?= htmlspecialchars((string) ($contactInfo['email'] ?? 'Belum tersedia'), ENT_QUOTES, 'UTF-8') ?></p>
-        </div>
     </div>
-    <div class="footer-bottom">
-        <p>&copy; <?= date('Y') ?> Kelurahan Gedong Meneng Baru. Hak cipta dilindungi.</p>
+    <div class="site-footer__copyright">
+        <p>© <?= e(date('Y')) ?> <?= e($identitasFooter['nama']) ?>. <?= e($footerUi['hak_cipta']) ?></p>
     </div>
 </footer>
+</body>
+</html>
