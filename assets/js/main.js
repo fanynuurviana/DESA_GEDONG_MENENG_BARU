@@ -6,6 +6,7 @@
         const initialNavigation = document.getElementById('nav-menu');
         if (!initialToggle || !initialNavigation) throw new Error('Elemen navigasi utama tidak ditemukan.');
 
+        let lastTouchToggleAt = 0;
         const getToggle = () => document.getElementById('nav-toggle');
         const getNavigation = () => document.getElementById('nav-menu');
         const isOpen = () => getToggle()?.getAttribute('aria-expanded') === 'true';
@@ -22,7 +23,7 @@
             if (returnFocus) toggle.focus();
         };
 
-        const handleNavigationClick = (event) => {
+        const handleNavigationEvent = (event, isTouch) => {
             const eventTarget = event.target;
             const target = eventTarget instanceof Element ? eventTarget : null;
             if (!target) return;
@@ -32,6 +33,12 @@
             if (!navigation) return;
 
             if (toggle) {
+                if (isTouch) {
+                    lastTouchToggleAt = Date.now();
+                    event.preventDefault();
+                } else if (Date.now() - lastTouchToggleAt < 800) {
+                    return;
+                }
                 setMenuOpen(!isOpen());
                 return;
             }
@@ -63,7 +70,8 @@
             if (isOpen() && !navigation.contains(target)) setMenuOpen(false);
         };
 
-        document.addEventListener('click', handleNavigationClick);
+        document.addEventListener('click', (event) => handleNavigationEvent(event, false));
+        document.addEventListener('touchend', (event) => handleNavigationEvent(event, true), { passive: false });
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && isOpen()) setMenuOpen(false, true);
         });
@@ -245,9 +253,6 @@
     }
 
     function initSite() {
-        document.documentElement.classList.remove('no-js');
-        document.documentElement.classList.add('js');
-
         const safeInit = (featureName, initializer) => {
             try {
                 initializer();
@@ -258,7 +263,10 @@
             }
         };
 
-        safeInit('navigasi', initNavigation);
+        if (safeInit('navigasi', initNavigation)) {
+            document.documentElement.classList.remove('no-js');
+            document.documentElement.classList.add('js');
+        }
         safeInit('scroll spy', initScrollSpy);
         safeInit('bayangan navbar', initHeaderShadow);
         safeInit('filter galeri', initGalleryFilters);
